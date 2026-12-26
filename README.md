@@ -1,4 +1,4 @@
-# Sudoku
+# Srudoku
 
 A small, classic Sudoku with five levels, a daily challenge and a cat. Plain HTML, CSS and JavaScript with no build step and no server; everything is saved in the browser.
 

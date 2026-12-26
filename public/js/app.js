@@ -10,7 +10,7 @@ const PENCIL = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4.5
 
 // ---------------------------------------------------------------- saved state
 
-const KEY = 'nonet.v2';
+const KEY = 'srudoku';
 let state = { view: 'easy', games: {}, daily: null, levels: {}, days: {} };
 try { state = { ...state, ...JSON.parse(localStorage.getItem(KEY)) }; } catch { /* unreadable or blocked: start clean */ }
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* private mode: play on without saving */ } };

@@ -1,5 +1,5 @@
 // Plays offline. Fresh files win when there is a connection, so there is no version to bump.
-const CACHE = 'nonet';
+const CACHE = 'srudoku';
 const FILES = ['./', 'style.css', 'manifest.webmanifest', 'js/app.js', 'js/engine.js', 'js/bank.js', 'fonts/nunito.woff2'];
 
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));
