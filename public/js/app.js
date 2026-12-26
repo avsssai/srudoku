@@ -155,15 +155,15 @@ const TIP_SHOWN = 7000, TIP_GAP = 45000, TIP_LIMIT = 5;
 const press = matchMedia('(pointer: fine)').matches ? 'click' : 'tap';
 const Press = press[0].toUpperCase() + press.slice(1);
 const TIPS = {
-  slide: () => 'Hold a square, then slide to a number',
-  clear: () => `Double ${press} a square to clear it`,
-  wake: () => hidden() && 'Wake me when the grid is full',
-  notes: () => `${Press} the pencil to write small notes`,
-  menu: () => `${Press} ${$('name').textContent} to change the level`,
-  lock: () => isDaily() && 'Fill other squares to open the lock',
-  dots: () => isDaily() && 'The dots show the fewest moves',
+  slide: () => 'Psst! <b>Hold</b> a<br>square and <b>slide</b>',
+  clear: () => `Oops? <b>Double ${press}</b><br>clears a square`,
+  wake: () => hidden() && 'Wake me when<br>the <b>grid is full</b>',
+  notes: () => 'Not sure? The <b>pencil</b><br>writes tiny notes',
+  menu: () => `${Press} <b>${$('name').textContent}</b> to<br>try another level`,
+  lock: () => isDaily() && 'Fill other squares<br>to <b>open the lock</b>',
+  dots: () => isDaily() && 'Each <b>dot</b> is a move.<br>Use just a few!',
 };
-let tipTimer;
+let tipTimer, tipNow;
 const learned = id => { state.tips[id] = Infinity; };
 const said = id => state.tips[id] ?? (id in state.tips ? Infinity : 0); // JSON stores Infinity as null
 function hush(next = TIP_GAP) {
@@ -171,8 +171,9 @@ function hush(next = TIP_GAP) {
   clearTimeout(tipTimer);
   tipTimer = setTimeout(speak, next);
 }
-function say(text) {
-  $('tip').textContent = text;
+function say(html, id) {
+  tipNow = id;
+  $('tip').firstElementChild.innerHTML = html;
   $('tip').classList.add('show');
   clearTimeout(tipTimer);
   tipTimer = setTimeout(hush, TIP_SHOWN);
@@ -182,10 +183,10 @@ function speak(asked = false) {
   if (document.hidden || game.result || padOpen() || $('menu').matches(':popover-open')) return hush(5000);
   const fits = Object.keys(TIPS).filter(id => TIPS[id]() && (asked || said(id) < TIP_LIMIT));
   if (!asked) fits.sort((a, b) => said(a) - said(b));
-  const id = asked ? fits[(fits.findIndex(t => TIPS[t]() === $('tip').textContent) + 1) % fits.length] : fits[0];
+  const id = asked ? fits[(fits.indexOf(tipNow) + 1) % fits.length] : fits[0];
   if (!id) return hush();
   state.tips[id] = said(id) + 1;
-  say(TIPS[id]());
+  say(TIPS[id](), id);
 }
 $('cat').addEventListener('click', () => speak(true));
 $('tip').addEventListener('click', () => hush());
@@ -219,7 +220,7 @@ function enter(d) {
     const ready = full();
     if (ready) { noting = false; hop(); learned('wake'); }
     done();
-    if (ready) say(`${Press} the tick to check`);
+    if (ready) say(`I'm up! ${Press} the<br><b>tick</b> to check`);
     return pop(i);
   }
   game.values[i] = d;
