@@ -6,6 +6,10 @@ A small, classic Sudoku with five levels, a daily challenge and a cat. Plain HTM
 - `npm test` checks every puzzle and the engine
 - `npm run bank` remakes the puzzles (a few minutes)
 
+## Checking at the end
+
+By default a level never says whether a number is right until the grid is full. Then the pencil turns into a tick that marks what is wrong. The switch is in the level menu. The daily always checks as you go, since its lock depends on it.
+
 ## The daily
 
 One square is locked. It opens when plain logic leaves it a single answer, and the goal is to get there in the fewest moves. The best possible count is found by trying every order of moves, so it is a proven minimum by plain logic. It runs from 4 moves on Monday to 8 on Sunday, and repeats after 104 weeks.

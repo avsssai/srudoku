@@ -27,9 +27,11 @@
         <path class="mark" d="M20 14v5M15.5 15v3M24.5 15v3"/>
         <g class="eyes"><circle cx="13" cy="26.5" r="2"/><circle cx="27" cy="26.5" r="2"/></g>
         <path class="smile" d="M10.5 27q2.5-3 5 0M24.5 27q2.5-3 5 0"/>
+        <path class="shut" d="M10.5 26.5q2.5 3 5 0M24.5 26.5q2.5 3 5 0"/>
         <path class="mouth" d="M17 31.5q1.5 2 3 0q1.5 2 3 0"/>
         <circle class="blush" cx="9.5" cy="31.5" r="2.3"/><circle class="blush" cx="30.5" cy="31.5" r="2.3"/>
       </g>
+      <path class="zed" d="M40 9h5l-5 6h5M49 1h4l-4 5h4"/>
       <path class="fur" d="M12 50v-6a4 4 0 0 1 8 0v6M22 50v-6a4 4 0 0 1 8 0v6"/>
     </svg>
   </header>
@@ -41,10 +43,12 @@
 
 <div id="menu" popover>
   <div id="list"></div>
+  <button id="late" role="switch">Check at the end<i></i></button>
   <footer><button id="new">New game</button><button id="help" aria-expanded="false">How to play</button></footer>
   <div id="guide" hidden>
     <p>Fill every row, column and box with 1 to 9, once each.</p>
-    <p>Tap a number, then every square you tap gets it. Or hold a square and slide to a number.</p>
+    <p>Tap a square, then a number. Or hold a square and slide to a number.</p>
+    <p>With Check at the end, the cat sleeps until the grid is full. Then tap the tick to see what is wrong.</p>
     <p>In the daily, one square is locked. Fill other squares until only one number fits it, then fill it in. Use as few numbers as you can; the dots show the fewest possible.</p>
   </div>
 </div>
