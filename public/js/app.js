@@ -158,6 +158,7 @@ function enter(d) {
   if (game.result) return;
   const i = picked;
   if (i < 0 || fixed(i)) return;
+  before.i = -1;
   if (noting) {
     if (isDaily() && i === game.target) return;
     take(i);
@@ -267,6 +268,14 @@ const pad = $('pad'), PAD = 174, KEY_SIZE = 58, HOLD = 260;
 const TAP_SLIP = 24, HOLD_SLIP = 14;
 pad.innerHTML = DIGITS.map(d => `<span data-d="${d}">${d}</span>`).join('') + '<b id="peek"></b>';
 let touch = null, aimed = 0, corner = { x: 0, y: 0 };
+// Two quick taps on a square take its number away. Notes are left alone.
+let before = { i: -1, at: 0 };
+function tap(i) {
+  const now = performance.now(), twice = before.i === i && now - before.at < 350;
+  before = { i: twice ? -1 : i, at: now };
+  pick(i);
+  if (twice && game.values[i]) erase();
+}
 const usable = d => hidden() || left(d);
 const padOpen = () => pad.classList.contains('show');
 
@@ -322,7 +331,7 @@ for (const el of [$('board'), pad]) {
     const { i, slid } = touch;
     clearTimeout(touch.timer);
     cells[i]?.classList.remove('press');
-    if (!padOpen()) { closePad(); if (!slid) pick(i); return; }
+    if (!padOpen()) { closePad(); if (!slid) tap(i); return; }
     if (!slid) { touch = null; return; } // held, then let go: the pad waits for a tap
     const d = aimed;
     closePad();
