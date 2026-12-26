@@ -13,7 +13,7 @@ const TICK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4
 
 const KEY = 'srudoku';
 // late: right and wrong stay hidden until the grid is full.
-let state = { view: 'easy', late: true, games: {}, daily: null, levels: {}, days: {} };
+let state = { view: 'easy', late: true, games: {}, daily: null, levels: {}, days: {}, tips: {} };
 try { state = { ...state, ...JSON.parse(localStorage.getItem(KEY)) }; } catch { /* unreadable or blocked: start clean */ }
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* private mode: play on without saving */ } };
 
@@ -147,6 +147,49 @@ setInterval(() => {
   move(document.querySelector('#cat .eyes'), [{ opacity: 1 }, { opacity: 0, offset: 0.5 }, { opacity: 1 }], { duration: 170 });
 }, 4600);
 
+// ---------------------------------------------------------------- the cat's tips
+
+// One short line now and then. A tip stops for good once its trick has been used, or after
+// it has been said a few times. state.tips counts how often each was said.
+const TIP_SHOWN = 7000, TIP_GAP = 45000, TIP_LIMIT = 5;
+const press = matchMedia('(pointer: fine)').matches ? 'click' : 'tap';
+const Press = press[0].toUpperCase() + press.slice(1);
+const TIPS = {
+  slide: () => 'Hold a square, then slide to a number',
+  clear: () => `Double ${press} a square to clear it`,
+  wake: () => hidden() && 'Wake me when the grid is full',
+  notes: () => `${Press} the pencil to write small notes`,
+  menu: () => `${Press} ${$('name').textContent} to change the level`,
+  lock: () => isDaily() && 'Fill other squares to open the lock',
+  dots: () => isDaily() && 'The dots show the fewest moves',
+};
+let tipTimer;
+const learned = id => { state.tips[id] = Infinity; };
+const said = id => state.tips[id] ?? (id in state.tips ? Infinity : 0); // JSON stores Infinity as null
+function hush(next = TIP_GAP) {
+  $('tip').classList.remove('show');
+  clearTimeout(tipTimer);
+  tipTimer = setTimeout(speak, next);
+}
+function say(text) {
+  $('tip').textContent = text;
+  $('tip').classList.add('show');
+  clearTimeout(tipTimer);
+  tipTimer = setTimeout(hush, TIP_SHOWN);
+}
+// The least said tip that fits this moment. Touching the cat goes through all of them in turn.
+function speak(asked = false) {
+  if (document.hidden || game.result || padOpen() || $('menu').matches(':popover-open')) return hush(5000);
+  const fits = Object.keys(TIPS).filter(id => TIPS[id]() && (asked || said(id) < TIP_LIMIT));
+  if (!asked) fits.sort((a, b) => said(a) - said(b));
+  const id = asked ? fits[(fits.findIndex(t => TIPS[t]() === $('tip').textContent) + 1) % fits.length] : fits[0];
+  if (!id) return hush();
+  state.tips[id] = said(id) + 1;
+  say(TIPS[id]());
+}
+$('cat').addEventListener('click', () => speak(true));
+$('tip').addEventListener('click', () => hush());
+
 // ---------------------------------------------------------------- playing
 
 function pick(i) {
@@ -173,8 +216,10 @@ function enter(d) {
   if (hidden()) {
     take(i);
     put(i, d);
-    if (full()) { noting = false; hop(); }
+    const ready = full();
+    if (ready) { noting = false; hop(); learned('wake'); }
     done();
+    if (ready) say(`${Press} the tick to check`);
     return pop(i);
   }
   game.values[i] = d;
@@ -211,6 +256,7 @@ function take(i) {
 }
 
 function check() {
+  hush();
   const bad = [...cells.keys()].filter(i => !right(i));
   if (!bad.length) return finish(picked < 0 ? 40 : picked);
   game.marked = bad; picked = -1;
@@ -219,7 +265,9 @@ function check() {
 }
 
 function finish(i) {
+  hush();
   if (isDaily()) {
+    learned('lock'); learned('dots');
     game.result = {};
     state.days[game.day] = game.moves;
   } else {
@@ -238,7 +286,7 @@ function show(view) {
   state.view = view;
   game = current();
   picked = -1; noting = false;
-  closePad();
+  closePad(); hush(4000);
   done();
   move($('board'), [{ opacity: 0.3 }, { opacity: 1 }], { duration: 200 });
 }
@@ -274,7 +322,7 @@ function tap(i) {
   const now = performance.now(), twice = before.i === i && now - before.at < 350;
   before = { i: twice ? -1 : i, at: now };
   pick(i);
-  if (twice && game.values[i]) erase();
+  if (twice && game.values[i] && !fixed(i)) { learned('clear'); erase(); }
 }
 const usable = d => hidden() || left(d);
 const padOpen = () => pad.classList.contains('show');
@@ -335,7 +383,7 @@ for (const el of [$('board'), pad]) {
     if (!slid) { touch = null; return; } // held, then let go: the pad waits for a tap
     const d = aimed;
     closePad();
-    if (d) enter(d);
+    if (d) { learned('slide'); enter(d); }
   });
   el.addEventListener('pointercancel', () => { closePad(); drawBoard(); });
 }
@@ -344,7 +392,7 @@ document.addEventListener('contextmenu', e => { if (e.target.closest('main, #pad
 // Keyboards and screen readers click without a pointer.
 $('board').addEventListener('click', e => { const c = e.target.closest('.cell'); if (c && !e.detail) pick(+c.dataset.i); });
 
-const toggleNotes = () => { noting = !noting; drawRow(); };
+const toggleNotes = () => { learned('notes'); noting = !noting; drawRow(); };
 $('row').addEventListener('click', e => {
   const b = e.target.closest('button');
   if (!b) return;
@@ -357,6 +405,7 @@ $('row').addEventListener('click', e => {
 
 $('menu').addEventListener('beforetoggle', e => {
   if (e.newState !== 'open') return;
+  learned('menu'); hush();
   const r = $('title').getBoundingClientRect();
   $('menu').style.left = `${r.left}px`;
   const top = Math.min(r.bottom + 2, Math.max(8, innerHeight - 390));
@@ -400,5 +449,6 @@ addEventListener('keydown', e => {
 
 game = current();
 done();
+hush(4000);
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js');
 addEventListener('resize', () => { $('menu').hidePopover(); closePad(); });
