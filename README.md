@@ -1,9 +1,9 @@
-# Nonet
+# Sudoku
 
-A small, good-looking Sudoku. Six themes, five levels, a daily challenge. Plain HTML, CSS and JavaScript with no build step and no server; everything is saved in the browser.
+A small, classic Sudoku with five levels, a daily challenge and a cat. Plain HTML, CSS and JavaScript with no build step and no server; everything is saved in the browser.
 
 - `npm run dev` serves it at http://localhost:5210
-- `npm test` checks every puzzle, the engine and the colour contrast
+- `npm test` checks every puzzle and the engine
 - `npm run bank` remakes the puzzles (a few minutes)
 
 ## The daily
@@ -35,4 +35,4 @@ Every push to `main` is tested and then deployed by `.github/workflows/deploy.ym
 2. From that file, save `orgId` as `VERCEL_ORG_ID` and `projectId` as `VERCEL_PROJECT_ID`.
 3. Make a token at https://vercel.com/account/tokens and save it as `VERCEL_TOKEN`.
 
-Fonts are under the SIL Open Font License; see `public/fonts/LICENSES.txt`.
+The font, Nunito, is under the SIL Open Font License; see `public/fonts/LICENSE.txt`.

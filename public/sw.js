@@ -1,7 +1,6 @@
 // Plays offline. Fresh files win when there is a connection, so there is no version to bump.
 const CACHE = 'nonet';
-const FILES = ['./', 'style.css', 'manifest.webmanifest', 'js/app.js', 'js/engine.js', 'js/bank.js', 'js/scenes.js', 'js/fx.js', 'js/sheet.js',
-  ...['zen-antique', 'marcellus', 'yeseva-one', 'titan-one', 'bricolage-grotesque', 'archivo-black'].map(f => `fonts/${f}.woff2`)];
+const FILES = ['./', 'style.css', 'manifest.webmanifest', 'js/app.js', 'js/engine.js', 'js/bank.js', 'fonts/nunito.woff2'];
 
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
