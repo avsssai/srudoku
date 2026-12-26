@@ -1,0 +1,12 @@
+{
+  "name": "nonet",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node tools/serve.mjs",
+    "test": "node --test",
+    "bank": "node tools/make-bank.mjs"
+  },
+  "engines": { "node": ">=20" }
+}
