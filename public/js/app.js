@@ -34,11 +34,14 @@ function current() {
   if (!LEVELS[state.view]) state.view = 'easy';
   return (state.games[state.view] ??= newGame(state.view));
 }
-let game, picked = -1, lit = 0, noting = false, sure = false;
+// `held` is the number that stays on: each square tapped gets it.
+let game, picked = -1, held = 0, noting = false, sure = false;
 
 const right = i => game.values[i] === game.answer[i];
 // Wrong numbers never count as evidence.
 const known = () => game.values.map((v, i) => (right(i) ? v : 0));
+// Is this number still missing somewhere?
+const left = d => game.values.some((v, i) => game.answer[i] === d && v !== d);
 const unlocked = () => singles(known()).has(game.target);
 
 // ---------------------------------------------------------------- drawing
@@ -54,7 +57,7 @@ const clock = ms => { const s = Math.floor(ms / 1000); return `${Math.floor(s / 
 
 function drawBoard() {
   const { values, answer, clues, notes, result } = game, daily = isDaily();
-  const open = daily && (result || unlocked()), look = values[picked] || lit;
+  const open = daily && (result || unlocked()), look = values[picked] || held;
   const steps = daily && result ? new Map(game.path.map((i, n) => [i, n + 1])) : null;
   cells.forEach((el, i) => {
     const v = values[i], wrong = v && v !== answer[i], target = daily && i === game.target, step = steps?.get(i), c = ['cell'];
@@ -89,8 +92,7 @@ function drawRow() {
       : `<div class="end"><span>${clock(game.ms)}<small>${r.record ? 'new best' : `best ${clock(state.levels[state.view].best)}`}</small></span><button class="go">New game</button></div>`);
     return;
   }
-  const left = d => game.values.some((v, i) => game.answer[i] === d && v !== d);
-  setHTML($('row'), `<div class="keys${noting ? ' noting' : ''}">${DIGITS.map(d => `<button class="digit" data-d="${d}" ${left(d) ? '' : 'disabled'}>${d}</button>`).join('')}<button class="pencil" aria-label="Notes" aria-pressed="${noting}">${PENCIL}</button></div>`);
+  setHTML($('row'), `<div class="keys${noting ? ' noting' : ''}">${DIGITS.map(d => `<button class="digit" data-d="${d}" aria-pressed="${held === d}" ${left(d) ? '' : 'disabled'}>${d}</button>`).join('')}<button class="pencil" aria-label="Notes" aria-pressed="${noting}">${PENCIL}</button></div>`);
 }
 
 function streak() {
@@ -136,14 +138,33 @@ setInterval(() => {
 
 function pick(i) {
   if (game.result) return;
-  picked = i; lit = 0;
+  picked = i;
   drawBoard();
+}
+function hold(d) {
+  held = held === d ? 0 : d;
+  picked = -1;
+  drawBoard(); drawRow();
+}
+
+// A quick tap: a number on the board turns that number on, any other square takes the
+// number that is on, and with none on the square waits for one.
+function tap(i) {
+  if (game.result) return;
+  if (right(i)) return hold(game.values[i]);
+  pick(i);
+  if (!held) return;
+  enter(held);
+  if (game.result) return;
+  if (!left(held)) held = 0;
+  picked = -1;
+  drawBoard(); drawRow();
 }
 
 function enter(d) {
   if (game.result) return;
   const i = picked;
-  if (i < 0 || right(i)) { picked = -1; lit = lit === d ? 0 : d; return drawBoard(); }
+  if (i < 0 || right(i)) return hold(d);
   if (noting) {
     if (isDaily() && i === game.target) return;
     game.values[i] = 0;
@@ -152,7 +173,7 @@ function enter(d) {
   }
   if (game.values[i] === d) return erase();
   if (isDaily()) {
-    if (i === game.target && !unlocked()) { shake(i); $('say').textContent = 'Still locked'; return; }
+    if (i === game.target && !unlocked()) { picked = -1; drawBoard(); shake(i); $('say').textContent = 'Still locked'; return; }
     game.moves++;
   } else game.going = true;
   game.values[i] = d;
@@ -181,7 +202,7 @@ function finish(i) {
     if (record) l.best = game.ms;
     game.result = { record };
   }
-  picked = -1; lit = 0; noting = false;
+  picked = -1; held = 0; noting = false;
   done(); wave(i, cells.keys(), 60); hop();
   move($('row').firstElementChild, [{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 300, delay: 200, fill: 'backwards' });
   $('say').textContent = 'Solved';
@@ -190,7 +211,8 @@ function finish(i) {
 function show(view) {
   state.view = view;
   game = current();
-  picked = -1; lit = 0; noting = false;
+  picked = -1; held = 0; noting = false;
+  closePad();
   done();
   move($('board'), [{ opacity: 0.3 }, { opacity: 1 }], { duration: 200 });
 }
@@ -213,11 +235,81 @@ document.addEventListener('visibilitychange', () => {
 
 // ---------------------------------------------------------------- input
 
-// Squares answer the moment they are touched. Click covers keyboards and screen readers.
-for (const type of ['pointerdown', 'click']) $('board').addEventListener(type, e => {
+// A tap acts when the finger lifts. Holding still, or starting to slide, opens a pad of
+// numbers around the finger instead: slide to one and let go, or let go and then tap one.
+const pad = $('pad'), PAD = 174, KEY_SIZE = 58, HOLD = 260;
+// How far a finger may slip: a sloppy tap is still a tap, and a held finger may tremble.
+const TAP_SLIP = 24, HOLD_SLIP = 14;
+pad.innerHTML = DIGITS.map(d => `<span data-d="${d}">${d}</span>`).join('') + '<b id="peek"></b>';
+let touch = null, aimed = 0, corner = { x: 0, y: 0 };
+const padOpen = () => pad.classList.contains('show');
+
+function closePad() { clearTimeout(touch?.timer); touch = null; aimed = 0; pad.classList.remove('show'); }
+function openPad() {
+  const { i, x, y } = touch;
+  clearTimeout(touch.timer);
+  if (right(i)) return;
+  pick(i);
+  navigator.vibrate?.(8);
+  corner = { x: Math.max(6, Math.min(innerWidth - PAD - 6, x - PAD / 2)), y: Math.max(6, Math.min(innerHeight - PAD - 6, y - PAD / 2)) };
+  pad.style.left = `${corner.x}px`; pad.style.top = `${corner.y}px`;
+  pad.style.transformOrigin = `${x - corner.x}px ${y - corner.y}px`;
+  pad.classList.toggle('low', corner.y < 76);
+  for (const n of pad.querySelectorAll('span')) { n.classList.toggle('off', !left(+n.dataset.d)); n.classList.remove('at'); }
+  $('peek').textContent = '';
+  pad.classList.add('show');
+}
+function aim(e) {
+  const x = Math.floor((e.clientX - corner.x) / KEY_SIZE), y = Math.floor((e.clientY - corner.y) / KEY_SIZE), d = y * 3 + x + 1;
+  aimed = x >= 0 && x < 3 && y >= 0 && y < 3 && left(d) ? d : 0;
+  for (const n of pad.querySelectorAll('span')) n.classList.toggle('at', +n.dataset.d === aimed);
+  $('peek').textContent = aimed || '';
+}
+
+$('board').addEventListener('pointerdown', e => {
   const c = e.target.closest('.cell');
-  if (c && !(type === 'pointerdown' && e.button)) pick(+c.dataset.i);
+  if (!c || e.button || !e.isPrimary || game.result) return;
+  closePad();
+  const i = +c.dataset.i;
+  touch = { i, x: e.clientX, y: e.clientY, slid: false, timer: setTimeout(openPad, HOLD) };
+  $('board').setPointerCapture(e.pointerId);
+  c.classList.add('press');
 });
+pad.addEventListener('pointerdown', e => {
+  if (!e.isPrimary) return;
+  touch = { i: picked, x: e.clientX, y: e.clientY, slid: true };
+  pad.setPointerCapture(e.pointerId);
+  aim(e);
+});
+for (const el of [$('board'), pad]) {
+  el.addEventListener('pointermove', e => {
+    if (!touch || !e.isPrimary) return;
+    if (!touch.slid) {
+      if (Math.hypot(e.clientX - touch.x, e.clientY - touch.y) < (padOpen() ? HOLD_SLIP : TAP_SLIP)) return;
+      touch.slid = true;
+      if (!padOpen()) openPad();
+    }
+    if (padOpen()) aim(e);
+  });
+  el.addEventListener('pointerup', e => {
+    if (!touch || !e.isPrimary) return;
+    const { i, slid } = touch;
+    clearTimeout(touch.timer);
+    cells[i]?.classList.remove('press');
+    if (!padOpen()) { closePad(); if (!slid) tap(i); return; }
+    if (!slid) { touch = null; return; } // held, then let go: the pad waits for a tap
+    const d = aimed;
+    closePad();
+    if (d) enter(d);
+    if (held && !game.result) { if (!left(held)) held = 0; picked = -1; drawBoard(); drawRow(); }
+  });
+  el.addEventListener('pointercancel', () => { closePad(); drawBoard(); });
+}
+document.addEventListener('pointerdown', e => { if (padOpen() && !e.target.closest('#pad, #board')) closePad(); });
+document.addEventListener('contextmenu', e => { if (e.target.closest('main, #pad')) e.preventDefault(); });
+// Keyboards and screen readers click without a pointer.
+$('board').addEventListener('click', e => { const c = e.target.closest('.cell'); if (c && !e.detail) tap(+c.dataset.i); });
+
 const toggleNotes = () => { noting = !noting; drawRow(); };
 $('row').addEventListener('click', e => {
   const b = e.target.closest('button');
@@ -260,10 +352,10 @@ addEventListener('keydown', e => {
     cells[picked].focus({ preventScroll: true });
   } else if (['Backspace', 'Delete', '0'].includes(e.key)) erase();
   else if (e.key.toLowerCase() === 'n' && !game.result) toggleNotes();
-  else if (e.key === 'Escape') { picked = -1; lit = 0; drawBoard(); }
+  else if (e.key === 'Escape') { picked = -1; held = 0; closePad(); drawBoard(); drawRow(); }
 });
 
 game = current();
 done();
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js');
-addEventListener('resize', () => $('menu').hidePopover());
+addEventListener('resize', () => { $('menu').hidePopover(); closePad(); });

@@ -6,7 +6,7 @@
 }
 * { box-sizing: border-box; margin: 0; -webkit-tap-highlight-color: transparent; }
 html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
-body { background: #fff; color: var(--ink); font: 700 1rem/1.35 Nunito, system-ui, sans-serif; user-select: none; -webkit-user-select: none; }
+body { background: #fff; color: var(--ink); font: 700 1rem/1.35 Nunito, system-ui, sans-serif; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; touch-action: manipulation; }
 svg { display: block; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 :focus-visible { outline: 2px solid var(--pen); outline-offset: 2px; border-radius: 8px; }
@@ -48,6 +48,7 @@ main:has(+ #menu:popover-open) #title svg { rotate: 180deg; }
 .near { background: var(--near); }
 .same { background: var(--same); }
 .pick { background: var(--pick); }
+.press { background: var(--pick); }
 .wrong { color: var(--red); }
 .wrong b { text-decoration: line-through; text-decoration-thickness: 2px; }
 .cell b { font-weight: inherit; }
@@ -68,6 +69,7 @@ main:has(+ #menu:popover-open) #title svg { rotate: 180deg; }
 .keys button { height: 56px; display: grid; place-items: center; border-radius: 12px; font-size: 1.62rem; font-weight: 600; line-height: 1; color: var(--pen); transition: transform 0.16s ease-out, opacity 0.25s, background-color 0.16s; }
 .keys button:active { transform: scale(0.86); transition-duration: 0.04s; }
 .keys button:disabled { opacity: 0; pointer-events: none; }
+.keys .digit[aria-pressed=true] { background: var(--pick); color: var(--ink); }
 .keys svg { width: 22px; height: 22px; }
 .keys .pencil { color: var(--soft); }
 .keys .pencil[aria-pressed=true] { background: var(--pick); color: var(--ink); }
@@ -76,6 +78,15 @@ main:has(+ #menu:popover-open) #title svg { rotate: 180deg; }
 .end small { font-size: 0.94rem; color: var(--soft); font-weight: 700; margin-left: 8px; }
 .go { height: 44px; padding: 0 20px; border-radius: 22px; background: var(--ink); color: #fff; transition: transform 0.16s ease-out; }
 .go:active { transform: scale(0.95); }
+
+#pad { position: fixed; z-index: 5; display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); width: 174px; height: 174px; padding: 4px; border: 2px solid var(--ink); border-radius: 20px; background: #fff; box-shadow: 0 10px 30px #2b2a3333; touch-action: none; visibility: hidden; opacity: 0; scale: 0.6; transition: opacity 0.12s ease-out, scale 0.18s cubic-bezier(0.2, 0.9, 0.3, 1), visibility 0.12s; }
+#pad.show { visibility: visible; opacity: 1; scale: 1; }
+#pad span { display: grid; place-items: center; border-radius: 14px; font-size: 1.62rem; font-weight: 600; line-height: 1; color: var(--pen); }
+#pad .off { opacity: 0.18; }
+#pad .at { background: var(--pick); color: var(--ink); }
+#peek { position: absolute; left: 50%; bottom: calc(100% + 8px); translate: -50% 0; width: 56px; height: 56px; display: grid; place-items: center; border-radius: 28px; background: var(--ink); color: #fff; font-size: 2rem; line-height: 1; }
+#peek:empty { display: none; }
+#pad.low #peek { bottom: auto; top: calc(100% + 8px); }
 
 #menu { position: fixed; inset: auto; max-height: calc(100dvh - 16px); overflow-y: auto; margin: 0; width: 264px; padding: 8px; border: 2px solid var(--ink); border-radius: 16px; background: #fff; color: inherit; transform-origin: 40px 0; opacity: 0; scale: 0.94; transition: opacity 0.16s ease-out, scale 0.22s cubic-bezier(0.2, 0.9, 0.3, 1), overlay 0.22s allow-discrete, display 0.22s allow-discrete; }
 #menu:popover-open { opacity: 1; scale: 1; }
@@ -89,7 +100,7 @@ main:has(+ #menu:popover-open) #title svg { rotate: 180deg; }
 #menu footer button { height: 44px; padding: 0 8px; font-size: 0.92rem; color: var(--pen); }
 #guide { padding: 2px 12px 8px; font-size: 0.92rem; font-weight: 600; }
 #guide p + p { margin-top: 8px; }
-@media (hover: hover) { .keys button:hover, #list button:not([aria-pressed=true]):hover { background: var(--near); } .keys .pencil[aria-pressed=true]:hover { background: var(--pick); } }
+@media (hover: hover) { .keys button:hover, #list button:not([aria-pressed=true]):hover { background: var(--near); } .keys [aria-pressed=true]:hover { background: var(--pick); } }
 
 @media (min-aspect-ratio: 1/1) and (max-height: 520px) {
   main { --b: min(100dvh - 64px, 432px); grid-template-columns: var(--b) 180px; column-gap: 28px; }
