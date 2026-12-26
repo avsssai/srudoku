@@ -27,12 +27,8 @@ One square is locked. It opens when plain logic leaves it a single answer, and t
 | Expert | hidden pairs, triples |
 | Master | X-wing, XY-wing, swordfish |
 
-## Deploying to Vercel
+## Deploying
 
-Every push to `main` is tested and then deployed by `.github/workflows/deploy.yml`. Pull requests get a preview. It needs three repository secrets:
-
-1. Run `npx vercel link` in this folder. It creates the project and writes `.vercel/project.json`.
-2. From that file, save `orgId` as `VERCEL_ORG_ID` and `projectId` as `VERCEL_PROJECT_ID`.
-3. Make a token at https://vercel.com/account/tokens and save it as `VERCEL_TOKEN`.
+Every push to `main` is tested and then published to GitHub Pages at https://avsssai.github.io/srudoku/ by `.github/workflows/deploy.yml`.
 
 The font, Nunito, is under the SIL Open Font License; see `public/fonts/LICENSE.txt`.
